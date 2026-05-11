@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: clinics
+    // Fields: name, address, phone, email, ownerUid
+    //
+    // Collection: clinics/{clinicId}/doctors
+    // Fields: name, specialization, email, phone, bio, photoURL, availability, clinicId
+    //
+    // Collection: clinics/{clinicId}/patients
+    // Fields: name, email, phone, dob, clinicId
+    //
+    // Collection: clinics/{clinicId}/appointments
+    // Fields: patientId, doctorId, clinicId, dateTime, status, reason
+    //
+    // Collection: clinics/{clinicId}/billing
+    // Fields: patientId, clinicId, amount, date, status, description
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(ownerUid) {
+      return isAuthenticated() && request.auth.uid == ownerUid;
+    }
+
+    function isClinicMember(clinicId) {
+      return isAuthenticated() && get(/databases/$(database)/documents/clinics/$(clinicId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isValidClinic(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.ownerUid == request.auth.uid;
+    }
+
+    match /clinics/{clinicId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidClinic(request.resource.data);
+      allow update: if isOwner(resource.data.ownerUid) && isValidClinic(request.resource.data);
+      allow delete: if isOwner(resource.data.ownerUid);
+
+      match /doctors/{doctorId} {
+        allow read: if isAuthenticated();
+        allow write: if isClinicMember(clinicId);
+      }
+
+      match /patients/{patientId} {
+        allow read, write: if isClinicMember(clinicId);
+      }
+
+      match /appointments/{appointmentId} {
+        allow read, write: if isClinicMember(clinicId);
+      }
+
+      match /billing/{billingId} {
+        allow read, write: if isClinicMember(clinicId);
+      }
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

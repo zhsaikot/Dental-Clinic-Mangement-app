@@ -1,0 +1,121 @@
+{
+  "entities": {
+    "Clinic": {
+      "title": "Clinic",
+      "description": "Details of a dental clinic using the app",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the clinic" },
+        "address": { "type": "string", "description": "Physical address" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "email": { "type": "string", "description": "Contact email" },
+        "ownerUid": { "type": "string", "description": "UID of the user who set up the clinic" }
+      },
+      "required": ["name", "ownerUid"]
+    },
+    "Doctor": {
+      "title": "Doctor",
+      "description": "Doctor details within a clinic",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name" },
+        "specialization": { "type": "string", "description": "Dental specialization" },
+        "email": { "type": "string", "description": "Professional email" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "bio": { "type": "string", "description": "Short biography" },
+        "photoURL": { "type": "string", "description": "Profile picture URL or base64" },
+        "availability": { "type": "string", "description": "Working hours/days (legacy or notes)" },
+        "workingHours": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "day": { "type": "string" },
+              "startTime": { "type": "string" },
+              "endTime": { "type": "string" },
+              "enabled": { "type": "boolean" }
+            }
+          }
+        },
+        "clinicId": { "type": "string", "description": "Reference to the clinic" }
+      },
+      "required": ["name", "clinicId"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Patient records",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name" },
+        "email": { "type": "string", "description": "Email address" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "dob": { "type": "string", "format": "date", "description": "Date of birth" },
+        "clinicId": { "type": "string", "description": "Reference to the clinic" },
+        "reports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "type": { "type": "string", "enum": ["prescription", "xray", "report", "other"] },
+              "date": { "type": "string", "format": "date-time" },
+              "imageUrl": { "type": "string" },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["name", "clinicId"]
+    },
+    "Appointment": {
+      "title": "Appointment",
+      "description": "Appointment scheduling details",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string", "description": "Reference to the patient" },
+        "doctorId": { "type": "string", "description": "Reference to the doctor" },
+        "clinicId": { "type": "string", "description": "Reference to the clinic" },
+        "dateTime": { "type": "string", "format": "date-time", "description": "Scheduled time" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "cancelled"], "description": "Current status" },
+        "reason": { "type": "string", "description": "Reason for visit" }
+      },
+      "required": ["patientId", "doctorId", "clinicId", "dateTime", "status"]
+    },
+    "Billing": {
+      "title": "Billing",
+      "description": "Financial records for treatments",
+      "type": "object",
+      "properties": {
+        "patientId": { "type": "string", "description": "Reference to the patient" },
+        "clinicId": { "type": "string", "description": "Reference to the clinic" },
+        "amount": { "type": "number", "description": "Billed amount" },
+        "date": { "type": "string", "format": "date-time", "description": "Billing date" },
+        "status": { "type": "string", "enum": ["paid", "unpaid"], "description": "Payment status" },
+        "description": { "type": "string", "description": "Service description" }
+      },
+      "required": ["patientId", "clinicId", "amount", "date", "status"]
+    }
+  },
+  "firestore": {
+    "/clinics/{clinicId}": {
+      "schema": "Clinic",
+      "description": "Collection of clinics"
+    },
+    "/clinics/{clinicId}/doctors/{doctorId}": {
+      "schema": "Doctor",
+      "description": "Doctors in a specific clinic"
+    },
+    "/clinics/{clinicId}/patients/{patientId}": {
+      "schema": "Patient",
+      "description": "Patients in a specific clinic"
+    },
+    "/clinics/{clinicId}/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Appointments in a specific clinic"
+    },
+    "/clinics/{clinicId}/billing/{billingId}": {
+      "schema": "Billing",
+      "description": "Billing records in a specific clinic"
+    }
+  }
+}
